@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="th" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Learning Academy</title>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        prompt: ['Prompt', 'sans-serif'],
+                        orbitron: ['Orbitron', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body, #app { height: 100%; }
+        .lab-bg { background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); position: relative; overflow: hidden; }
+        .lab-bg::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.2) 0%, transparent 50%), radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%); animation: pulse-bg 8s ease-in-out infinite; }
+        @keyframes pulse-bg { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+        .particle { position: absolute; width: 4px; height: 4px; background: rgba(255, 255, 255, 0.6); border-radius: 50%; animation: float 15s infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; } }
+        .glass-card { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+        .neon-blue { box-shadow: 0 0 5px #00d4ff, 0 0 10px #00d4ff, 0 0 20px #00d4ff; }
+        .neon-green { box-shadow: 0 0 5px #00ff88, 0 0 10px #00ff88, 0 0 20px #00ff88; }
+        .btn-lab { transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .btn-lab::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent); transition: left 0.5s; }
+        .btn-lab:hover::before { left: 100%; }
+        .quiz-answer-btn { transition: all 0.3s ease; }
+        .quiz-answer-btn.correct { background: rgba(34, 197, 94, 0.3) !important; border-color: #22c55e !important; color: #86efac !important; }
+        .quiz-answer-btn.incorrect { background: rgba(239, 68, 68, 0.3) !important; border-color: #ef4444 !important; color: #fca5a5 !important; }
+        .toast { animation: slideIn 0.3s ease-out, fadeOut 0.3s ease-in 2.7s forwards; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        .tab-active { position: relative; }
+        .tab-active::after { content: ''; position: absolute; bottom: -2px; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #00d4ff, #00ff88); border-radius: 2px; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.1); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #00d4ff, #00ff88); border-radius: 4px; }
+        .progress-bar { background: linear-gradient(90deg, #00d4ff, #00ff88); height: 8px; border-radius: 4px; transition: width 0.3s ease; }
+        .difficulty-easy { background: rgba(34, 197, 94, 0.2) !important; border-color: #22c55e !important; }
+        .difficulty-medium { background: rgba(245, 158, 11, 0.2) !important; border-color: #f59e0b !important; }
+        .difficulty-hard { background: rgba(239, 68, 68, 0.2) !important; border-color: #ef4444 !important; }
+        .experiment-container { background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); border: 2px solid rgba(59, 130, 246, 0.3); border-radius: 1rem; }
+        .experiment-result { background: rgba(34, 197, 94, 0.2); border-left: 3px solid #22c55e; padding: 1rem; margin-top: 1rem; border-radius: 0.5rem; }
+        .error-text { color: #fca5a5; }
+    </style>
+</head>
+<body class="h-full font-prompt">
+    <div id="app" class="h-full w-full lab-bg overflow-auto">
+        <div id="particles" class="fixed inset-0 pointer-events-none z-0"></div>
+        <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+        
+        <div id="main-content" class="relative z-10 min-h-full">
+            <div id="loading-screen" class="fixed inset-0 bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center z-50">
+                <div class="text-center">
+                    <div class="w-24 h-24 mx-auto mb-6 relative">
+                        <div class="absolute inset-0 border-4 border-cyan-400 rounded-full animate-spin border-t-transparent"></div>
+                        <div class="absolute inset-2 border-4 border-green-400 rounded-full animate-spin border-b-transparent" style="animation-direction: reverse; animation-duration: 1.5s;"></div>
+                        <div class="absolute inset-4 border-4 border-pink-400 rounded-full animate-spin border-l-transparent" style="animation-duration: 2s;"></div>
+                        <div class="absolute inset-0 flex items-center justify-center text-3xl">🎓</div>
+                    </div>
+                    <h2 class="text-2xl font-orbitron text-white mb-2">AI LEARNING ACADEMY</h2>
+                    <p class="text-cyan-300 animate-pulse">กำลังโหลดระบบ...</p>
+                </div>
+            </div>
+            
+            <div id="login-screen" class="hidden min-h-full flex items-center justify-center p-4">
+                <div class="glass-card rounded-3xl p-8 w-full max-w-md">
+                    <div class="text-center mb-8">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-2xl flex items-center justify-center text-4xl neon-blue">🎓</div>
+                        <h1 class="text-3xl font-orbitron font-bold text-white mb-2">AI LEARNING ACADEMY</h1>
+                        <p class="text-cyan-300">ศูนย์การเรียนรู้อัจฉริยะแบบเสมือนจริง</p>
+                    </div>
+                    
+                    <div id="form-errors" class="mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg error-text text-sm hidden"></div>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-white text-sm mb-2">🆔 รหัสนักเรียน (ตัวเลขเท่านั้น)</label>
+                            <input type="number" id="login-id" class="w-full px-4 py-3 bg-white/10 border border-cyan-400/30 rounded-xl text-white placeholder-white/50" placeholder="เช่น 65001" min="0">
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm mb-2">👤 ชื่อผู้ใช้</label>
+                            <input type="text" id="login-name" class="w-full px-4 py-3 bg-white/10 border border-cyan-400/30 rounded-xl text-white placeholder-white/50" placeholder="ชื่อของคุณ">
+                        </div>
+                        <div>
+                            <label class="block text-white text-sm mb-2">🔑 รหัสผ่าน</label>
+                            <input type="password" id="login-password" class="w-full px-4 py-3 bg-white/10 border border-cyan-400/30 rounded-xl text-white placeholder-white/50" placeholder="รหัสผ่าน">
+                        </div>
+                        <button onclick="handleLogin()" class="btn-lab w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold rounded-xl neon-blue hover:from-cyan-400 hover:to-blue-500">🚀 เข้าสู่ระบบ</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="dashboard-screen" class="hidden min-h-full">
+                <header class="glass-card sticky top-0 z-40 border-b border-white/10">
+                    <div class="max-w-7xl mx-auto px-4 py-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-xl flex items-center justify-center text-xl">🎓</div>
+                                <div>
+                                    <h1 class="text-lg font-orbitron font-bold text-white">AI LEARNING ACADEMY</h1>
+                                    <p class="text-xs text-cyan-300" id="user-info">Loading...</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="flex items-center gap-2 px-3 py-1 bg-yellow-500/20 rounded-full">
+                                    <span class="text-yellow-400">⭐</span>
+                                    <span class="text-yellow-300 font-semibold" id="user-xp">0 XP</span>
+                                </div>
+                                <div class="flex items-center gap-2 px-3 py-1 bg-red-500/20 rounded-full">
+                                    <span class="text-red-400 text-lg">🔥</span>
+                                    <span class="text-red-300 font-semibold" id="user-streak">0</span>
+                                </div>
+                                <button onclick="handleLogout()" class="p-2 bg-red-500/20 text-red-400 rounded-xl hover:bg-red-500/30">🚪</button>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+                
+                <nav class="glass-card border-b border-white/10">
+                    <div class="max-w-7xl mx-auto px-4">
+                        <div class="flex overflow-x-auto gap-1 py-2" id="main-nav">
+                            <button onclick="showTab('subjects')" class="tab-btn px-4 py-2 text-white/80 hover:text-white rounded-lg whitespace-nowrap" data-tab="subjects">📚 วิชา</button>
+                            <button onclick="showTab('progress')" class="tab-btn px-4 py-2 text-white/80 hover:text-white rounded-lg whitespace-nowrap" data-tab="progress">📊 ความก้าวหน้า</button>
+                            <button onclick="showTab('experiments')" class="tab-btn px-4 py-2 text-white/80 hover:text-white rounded-lg whitespace-nowrap" data-tab="experiments">🔬 ห้องแล็บ</button>
+                        </div>
+                    </div>
+                </nav>
+                
+                <main class="max-w-7xl mx-auto p-4 min-h-full">
+                    <div id="tab-subjects" class="tab-content">
+                        <div class="mb-6">
+                            <h2 class="text-2xl font-orbitron font-bold text-white mb-2">📚 วิชาเรียน</h2>
+                            <p class="text-cyan-300">ทำแบบทดสอบให้ครบ 100 คะแนนแต่ละวิชา (เลือกระดับความยาก)</p>
+                        </div>
+                        <div id="subjects-grid" class="grid md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+                    </div>
+                    
+                    <div id="tab-progress" class="tab-content hidden">
+                        <div class="mb-6">
+                            <h2 class="text-2xl font-orbitron font-bold text-white mb-2">📊 ความก้าวหน้า</h2>
+                        </div>
+                        <div id="progress-container" class="grid md:grid-cols-3 gap-4"></div>
+                    </div>
+
+                    <div id="tab-experiments" class="tab-content hidden">
+                        <div class="mb-6">
+                            <h2 class="text-2xl font-orbitron font-bold text-white mb-2">🔬 ห้องแล็บ - เรียนรู้จากการทดลอง</h2>
+                            <p class="text-cyan-300">ทำการทดลองเพื่อเข้าใจเนื้อหาอย่างลึกซึ้ง (3 ห้องแล็บ / วิชา)</p>
+                        </div>
+                        <div id="experiments-container" class="grid md:grid-cols-2 gap-4"></div>
+                    </div>
+                </main>
+            </div>
+            
+            <div id="difficulty-modal" class="hidden fixed inset-0 z-50 overflow-auto bg-black/80 p-4">
+                <div class="min-h-full flex items-center justify-center">
+                    <div class="glass-card rounded-3xl w-full max-w-md">
+                        <div class="p-6">
+                            <h2 class="text-2xl font-orbitron font-bold text-white mb-4">เลือกระดับความยาก</h2>
+                            <p class="text-cyan-300 mb-6" id="difficulty-subject-name">เลือกระดับที่คุณต้องการ</p>
+                            <div class="space-y-3">
+                                <button onclick="closeDifficultyModal(); startExam('easy')" class="w-full px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-xl hover:from-green-400 hover:to-emerald-500 font-bold">🌱 ง่าย (+10 คะแนน)</button>
+                                <button onclick="closeDifficultyModal(); startExam('medium')" class="w-full px-4 py-3 bg-gradient-to-r from-yellow-500 to-orange-600 text-white rounded-xl hover:from-yellow-400 hover:to-orange-500 font-bold">⭐ กลาง (+20 คะแนน)</button>
+                                <button onclick="closeDifficultyModal(); startExam('hard')" class="w-full px-4 py-3 bg-gradient-to-r from-red-500 to-pink-600 text-white rounded-xl hover:from-red-400 hover:to-pink-500 font-bold">🔥 ยาก (+30 คะแนน)</button>
+                                <button onclick="closeDifficultyModal()" class="w-full px-4 py-3 bg-white/10 border border-white/20 text-white rounded-xl hover:bg-white/20">ยกเลิก</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="exam-modal" class="hidden fixed inset-0 z-50 overflow-auto bg-black/80 p-4">
+                <div class="min-h-full flex items-center justify-center">
+                    <div class="glass-card rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-auto">
+                        <div class="sticky top-0 z-10 glass-card border-b border-white/10 p-4 flex items-center justify-between">
+                            <h2 id="exam-title" class="text-xl font-orbitron font-bold text-white">🎯 การทดสอบ</h2>
+                            <button onclick="closeExam()" class="p-2 bg-white/10 hover:bg-white/20 rounded-xl text-white">✕</button>
+                        </div>
+                        <div id="exam-content" class="p-6"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="experiment-modal" class="hidden fixed inset-0 z-50 overflow-auto bg-black/80 p-4">
+                <div class="min-h-full flex items-center justify-center">
+                    <div class="glass-card rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-auto">
+                        <div class="sticky top-0 z-10 glass-card border-b border-white/10 p-4 flex items-center justify-between">
+                            <h2 id="experiment-title" class="text-xl font-orbitron font-bold text-white">🔬 การทดลอง</h2>
+                            <button onclick="closeExperiment()" class="p-2 bg-white/10 hover:bg-white/20 rounded-xl text-white">✕</button>
+                        </div>
+                        <div id="experiment-content" class="p-6"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const SUBJECTS = [
+            { id: 'chemistry', name: 'เคมี', emoji: '🧪', color: 'from-green-500/30 to-emerald-600/30' },
+            { id: 'physics', name: 'ฟิสิกส์', emoji: '⚡', color: 'from-blue-500/30 to-indigo-600/30' },
+            { id: 'biology', name: 'ชีววิทยา', emoji: '🦠', color: 'from-pink-500/30 to-rose-600/30' },
+            { id: 'math', name: 'คณิตศาสตร์', emoji: '🔢', color: 'from-yellow-500/30 to-orange-600/30' },
+        ];
+
+        let currentUser = null;
+        let scores = {};
+        let streak = 0;
+        let currentDifficulty = 'medium';
+        let currentSubjectId = '';
+        
+        SUBJECTS.forEach(s => {
+            scores[s.id] = 0;
+        });
+
+        function initializeApp() {
+            createParticles();
+            setTimeout(() => {
+                document.getElementById('loading-screen').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+            }, 1500);
+        }
+        
+        function createParticles() {
+            const container = document.getElementById('particles');
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+                container.appendChild(particle);
+            }
+        }
+        
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-green-500', error: 'bg-red-500', info: 'bg-blue-500', warning: 'bg-yellow-500' };
+            const icons = { success: '✓', error: '✕', info: 'ℹ', warning: '⚠' };
+            
+            toast.className = `toast flex items-center gap-3 px-4 py-3 ${colors[type]} text-white rounded-xl shadow-lg`;
+            toast.innerHTML = `<span class="text-lg">${icons[type]}</span><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function showFormError(message) {
+            const errorDiv = document.getElementById('form-errors');
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+        }
+
+        function clearFormError() {
+            document.getElementById('form-errors').classList.add('hidden');
+        }
+        
+        function handleLogin() {
+            clearFormError();
+            
+            const userId = document.getElementById('login-id').value.trim();
+            const userName = document.getElementById('login-name').value.trim();
+            const password = document.getElementById('login-password').value;
+            
+            if (!userId) {
+                showFormError('❌ กรุณากรอกรหัสนักเรียน');
+                return;
+            }
+            
+            if (!/^\d+$/.test(userId)) {
+                showFormError('❌ รหัสนักเรียนต้องเป็นตัวเลขเท่านั้น');
+                return;
+            }
+            
+            if (!userName) {
+                showFormError('❌ กรุณากรอกชื่อผู้ใช้');
+                return;
+            }
+            
+            if (!password) {
+                showFormError('❌ กรุณากรอกรหัสผ่าน');
+                return;
+            }
+            
+            currentUser = { user_id: userId, name: userName };
+            
+            const today = new Date().toDateString();
+            const storedDate = localStorage.getItem('lastLoginDate');
+            
+            if (storedDate !== today) {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                if (storedDate === yesterday.toDateString()) {
+                    streak = parseInt(localStorage.getItem('streak') || 0) + 1;
+                } else {
+                    streak = 1;
+                }
+                localStorage.setItem('lastLoginDate', today);
+                localStorage.setItem('streak', streak);
+            } else {
+                streak = parseInt(localStorage.getItem('streak') || 0);
+            }
+
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('dashboard-screen').classList.remove('hidden');
+            document.getElementById('user-info').textContent = `${currentUser.name} (ID: ${currentUser.user_id})`;
+            document.getElementById('user-streak').textContent = streak;
+            
+            showTab('subjects');
+            renderSubjects();
+            updateScoresDisplay();
+            renderExperiments();
+            showToast(`ยินดีต้อนรับ ${currentUser.name}!`, 'success');
+        }
+        
+        function handleLogout() {
+            currentUser = null;
+            document.getElementById('dashboard-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-id').value = '';
+            document.getElementById('login-name').value = '';
+            document.getElementById('login-password').value = '';
+            clearFormError();
+            showToast('ออกจากระบบแล้ว', 'info');
+        }
+        
+        function renderSubjects() {
+            const grid = document.getElementById('subjects-grid');
+            grid.innerHTML = SUBJECTS.map(subject => {
+                const score = scores[subject.id];
+                const badge = score >= 100 ? '✅ ครบ 100' : `${score}/100`;
+                
+                return `
+                    <div class="glass-card rounded-2xl overflow-hidden cursor-pointer hover:scale-105 transition-transform" onclick="showDifficultyModal('${subject.id}', '${subject.name}')">
+                        <div class="h-32 bg-gradient-to-br ${subject.color} flex items-center justify-center text-5xl">${subject.emoji}</div>
+                        <div class="p-4">
+                            <h3 class="text-lg font-bold text-white mb-1">${subject.emoji} ${subject.name}</h3>
+                            <p class="text-white/70 text-sm mb-3">3 ระดับความยาก</p>
+                            <div class="w-full bg-white/10 rounded-full h-2 mb-2">
+                                <div class="progress-bar" style="width: ${Math.min(score, 100)}%"></div>
+                            </div>
+                            <p class="text-yellow-400 font-semibold text-sm">${badge}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function updateScoresDisplay() {
+            const total = Object.values(scores).reduce((a, b) => a + b, 0);
+            document.getElementById('user-xp').textContent = `${total} XP`;
+            
+            const progressContainer = document.getElementById('progress-container');
+            progressContainer.innerHTML = SUBJECTS.map(subject => {
+                const score = Math.min(scores[subject.id], 100);
+                const status = score >= 100 ? '✅ ครบ 100 คะแนน' : score >= 75 ? '🔥 เกือบเสร็จ' : score >= 50 ? '📚 กำลังเรียน' : '🚀 เริ่มต้น';
+                const statusColor = score >= 100 ? 'text-green-400' : score >= 75 ? 'text-orange-400' : 'text-cyan-300';
+                
+                return `
+                    <div class="glass-card rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-white font-bold">${subject.emoji} ${subject.name}</h3>
+                            <span class="text-lg font-bold text-yellow-400">${score}/100</span>
+                        </div>
+                        <div class="w-full bg-white/10 rounded-full h-2 mb-2">
+                            <div class="progress-bar" style="width: ${score}%"></div>
+                        </div>
+                        <p class="text-sm ${statusColor} font-semibold">${status}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderExperiments() {
+            const container = document.getElementById('experiments-container');
+            const allExperiments = getAllExperiments();
+            
+            container.innerHTML = allExperiments.map((exp, idx) => {
+                return `
+                    <div class="experiment-container cursor-pointer hover:shadow-lg transition-shadow p-4" onclick="startExperiment(${idx})">
+                        <h3 class="text-lg font-bold text-white mb-2">${exp.emoji} ${exp.name}</h3>
+                        <p class="text-cyan-300 text-sm mb-3">${exp.description}</p>
+                        <p class="text-white/70 text-xs">วิชา: ${SUBJECTS.find(s => s.id === exp.subject)?.name}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active', 'text-cyan-400'));
+            
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('tab-active', 'text-cyan-400');
+        }
+
+        function showDifficultyModal(subjectId, subjectName) {
+            currentSubjectId = subjectId;
+            document.getElementById('difficulty-subject-name').textContent = `${subjectName} - เลือกระดับความยาก`;
+            document.getElementById('difficulty-modal').classList.remove('hidden');
+        }
+
+        function closeDifficultyModal() {
+            document.getElementById('difficulty-modal').classList.add('hidden');
+        }
+
+        function startExam(difficulty) {
+            currentDifficulty = difficulty;
+            const subject = SUBJECTS.find(s => s.id === currentSubjectId);
+            const questions = getExamQuestions(currentSubjectId, difficulty);
+            
+            const pointsMap = { easy: 10, medium: 20, hard: 30 };
+            const pointsPerQuestion = pointsMap[difficulty];
+            
+            let currentQuestion = 0;
+            let examScore = 0;
+            
+            const renderQuestion = (qIndex) => {
+                if (qIndex >= questions.length) {
+                    const earnedPoints = examScore * pointsPerQuestion;
+                    const currentTotal = scores[currentSubjectId] || 0;
+                    const newTotal = Math.min(currentTotal + earnedPoints, 100);
+                    const pointsGained = newTotal - currentTotal;
+                    
+                    scores[currentSubjectId] = newTotal;
+                    
+                    if (newTotal >= 100) {
+                        showToast(`🎉 ครบ 100 คะแนน ${subject.name}!`, 'success');
+                    } else {
+                        showToast(`+${pointsGained} คะแนน (รวม ${newTotal}/100)`, 'success');
+                    }
+                    
+                    updateScoresDisplay();
+                    renderSubjects();
+                    closeExam();
+                    
+                    const percentage = Math.round((examScore / questions.length) * 100);
+                    const difficultyEmoji = { easy: '🌱', medium: '⭐', hard: '🔥' };
+                    
+                    return `
+                        <div class="text-center py-8">
+                            <p class="text-5xl mb-4">${newTotal >= 100 ? '🎉' : '✅'}</p>
+                            <p class="text-white text-2xl font-bold mb-2">คะแนนการทดสอบ: ${examScore}/${questions.length}</p>
+                            <p class="text-cyan-300 text-lg mb-2">ร้อยละ ${percentage}%</p>
+                            <p class="text-yellow-400 text-xl font-bold mb-4">ได้ +${pointsGained} คะแนน (${difficultyEmoji[difficulty]} ${difficulty === 'easy' ? 'ง่าย' : difficulty === 'medium' ? 'กลาง' : 'ยาก'})</p>
+                            <div class="mb-6 p-4 bg-white/10 rounded-lg">
+                                <p class="text-white mb-2">คะแนนรวมทั้งหมด</p>
+                                <p class="text-4xl font-bold text-green-400">${newTotal}/100</p>
+                                <div class="w-full bg-white/10 rounded-full h-2 mt-3">
+                                    <div class="progress-bar" style="width: ${newTotal}%"></div>
+                                </div>
+                            </div>
+                            <p class="text-white mb-4">${newTotal >= 100 ? '✅ ผ่านการทดสอบแล้ว!' : `⚠️ ต้องเรียนเพิ่มเติม (${100 - newTotal} คะแนนอีก)`}</p>
+                            <button onclick="closeExam()" class="px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg">ปิด</button>
+                        </div>
+                    `;
+                }
+                
+                const q = questions[qIndex];
+                return `
+                    <div class="mb-6">
+                        <div class="mb-4">
+                            <p class="text-cyan-300 text-sm mb-2">ข้อที่ ${qIndex + 1}/${questions.length}</p>
+                            <p class="text-white font-bold mb-3">${q.question}</p>
+                            <div class="w-full bg-white/10 rounded-full h-1">
+                                <div class="progress-bar" style="width: ${(qIndex / questions.length) * 100}%"></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2">
+                            ${q.options.map((opt, idx) => `
+                                <button onclick="examAnswer(${qIndex}, ${idx}, ${q.correctIndex}, '${q.explanation.replace(/'/g, "\\'")}')" class="px-4 py-3 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-white text-left transition-all quiz-answer-btn">
+                                    ${String.fromCharCode(65 + idx)}. ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            };
+            
+            window.examAnswer = (qIdx, ansIdx, correctIdx, explanation) => {
+                const isCorrect = ansIdx === correctIdx;
+                if (isCorrect) {
+                    examScore++;
+                    showToast('✓ ถูก!', 'success');
+                } else {
+                    showToast(`✗ ผิด! ${explanation}`, 'error');
+                }
+                
+                setTimeout(() => {
+                    currentQuestion++;
+                    const content = document.getElementById('exam-content');
+                    content.innerHTML = renderQuestion(currentQuestion);
+                }, 1500);
+            };
+            
+            const examModal = document.getElementById('exam-modal');
+            const difficultyLabel = { easy: 'ง่าย 🌱', medium: 'กลาง ⭐', hard: 'ยาก 🔥' };
+            document.getElementById('exam-title').textContent = `🎯 ${subject.name} (${difficultyLabel[difficulty]})`;
+            document.getElementById('exam-content').innerHTML = renderQuestion(0);
+            examModal.classList.remove('hidden');
+        }
+        
+        function closeExam() {
+            document.getElementById('exam-modal').classList.add('hidden');
+        }
+
+        function startExperiment(expIndex) {
+            const allExperiments = getAllExperiments();
+            const experiment = allExperiments[expIndex];
+            
+            document.getElementById('experiment-title').textContent = `🔬 ${experiment.name}`;
+            document.getElementById('experiment-content').innerHTML = experiment.content;
+            document.getElementById('experiment-modal').classList.remove('hidden');
+        }
+
+        function closeExperiment() {
+            document.getElementById('experiment-modal').classList.add('hidden');
+        }
+
+        function getAllExperiments() {
+            return [
+                {
+                    emoji: '🧪',
+                    name: 'การสลายตัวของไฮโดรเจนเปอร์ออกไซด์',
+                    description: 'ทำความเข้าใจตัวเร่งปฏิกิริยา',
+                    subject: 'chemistry',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">🧪 H₂O₂ → H₂O + O₂</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 อุปกรณ์:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ ไฮโดรเจนเปอร์ออกไซด์ 30%</li>
+                                    <li>✓ มังกรไดออกไซด์ (ตัวเร่ง)</li>
+                                    <li>✓ ขวดทดลอง</li>
+                                    <li>✓ ไม้ขีดไฟ</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runChemistryExperiment('step1')" class="w-full px-4 py-2 bg-blue-500/30 border border-blue-400 text-blue-300 rounded-lg">ขั้นที่ 1: เทไฮโดรเจนเปอร์ออกไซด์ลงขวด</button>
+                                <button onclick="runChemistryExperiment('step2')" class="w-full px-4 py-2 bg-green-500/30 border border-green-400 text-green-300 rounded-lg">ขั้นที่ 2: ใส่มังกรไดออกไซด์</button>
+                                <button onclick="runChemistryExperiment('step3')" class="w-full px-4 py-2 bg-yellow-500/30 border border-yellow-400 text-yellow-300 rounded-lg">ขั้นที่ 3: ทดสอบด้วยไม้ขีดไฟ</button>
+                            </div>
+                            <div id="chemistry-result-1" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ ได้แก๊สออกซิเจนขนาดใหญ่และรวดเร็ว</p>
+                                <p class="text-green-300">✓ ไม้ขีดไฟติดไฟด้วยเสียง "ป๊อป"</p>
+                                <p class="text-cyan-300 mt-3">💡 MnO₂ ทำหน้าที่เป็นตัวเร่งปฏิกิริยา ไม่เปลี่ยนแปลง</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '⚗️',
+                    name: 'ทดสอบกรด-เบส ด้วย pH',
+                    description: 'ทำความเข้าใจระบบ pH และสารตัวชี้วัด',
+                    subject: 'chemistry',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">⚗️ ทดสอบสารเคมี</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 สารทดสอบ:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ น้ำ (pH=7)</li>
+                                    <li>✓ น้ำมะนาว (pH<7)</li>
+                                    <li>✓ สารช่วยล้าง (pH>7)</li>
+                                    <li>✓ กระดาษลิตมัส</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runChemistryExperiment2('step1')" class="w-full px-4 py-2 bg-red-500/30 border border-red-400 text-red-300 rounded-lg">ขั้นที่ 1: ทดสอบน้ำ</button>
+                                <button onclick="runChemistryExperiment2('step2')" class="w-full px-4 py-2 bg-orange-500/30 border border-orange-400 text-orange-300 rounded-lg">ขั้นที่ 2: ทดสอบน้ำมะนาว</button>
+                                <button onclick="runChemistryExperiment2('step3')" class="w-full px-4 py-2 bg-blue-500/30 border border-blue-400 text-blue-300 rounded-lg">ขั้นที่ 3: ทดสอบสารช่วยล้าง</button>
+                            </div>
+                            <div id="chemistry-result-2" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ น้ำ: กระดาษลิตมัสไม่เปลี่ยน (เป็นกลาง)</p>
+                                <p class="text-green-300">✓ น้ำมะนาว: กระดาษลิตมัสแดง (กรด)</p>
+                                <p class="text-green-300">✓ สารช่วยล้าง: กระดาษลิตมัสฟ้า (เบส)</p>
+                                <p class="text-cyan-300 mt-3">💡 pH ตั้งแต่ 0-14 แสดงความเป็นกรด-เบส</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '🔥',
+                    name: 'ปฏิกิริยาการเผาไหม้',
+                    description: 'สังเกตการเผาไหม้และความร้อน',
+                    subject: 'chemistry',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">🔥 C + O₂ → CO₂ + ความร้อน</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 วัสดุ:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ ถ่านหิน</li>
+                                    <li>✓ ไม้ขีดไฟ</li>
+                                    <li>✓ ขวดทดลอง</li>
+                                    <li>✓ ปุ่มหมวก</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runChemistryExperiment3('step1')" class="w-full px-4 py-2 bg-orange-500/30 border border-orange-400 text-orange-300 rounded-lg">ขั้นที่ 1: จุดถ่านไหม้</button>
+                                <button onclick="runChemistryExperiment3('step2')" class="w-full px-4 py-2 bg-red-500/30 border border-red-400 text-red-300 rounded-lg">ขั้นที่ 2: สังเกตเปลวไฟ</button>
+                                <button onclick="runChemistryExperiment3('step3')" class="w-full px-4 py-2 bg-yellow-500/30 border border-yellow-400 text-yellow-300 rounded-lg">ขั้นที่ 3: วัดความร้อน</button>
+                            </div>
+                            <div id="chemistry-result-3" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ ถ่านติดไฟและเผาไหม้</p>
+                                <p class="text-green-300">✓ มีเปลวไฟสีแดง-เหลือง</p>
+                                <p class="text-green-300">✓ ปล่อยความร้อนและควัน</p>
+                                <p class="text-cyan-300 mt-3">💡 ปฏิกิริยาการเผาไหม้ = ปฏิกิริยาคายความร้อน</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '⚡',
+                    name: 'ปรากฏการณ์เลนซ์ (Lenz\'s Law)',
+                    description: 'แม่เหล็กไฟฟ้าและการเหนี่ยวนำ',
+                    subject: 'physics',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">📉 การเหนี่ยวนำแม่เหล็กไฟฟ้า</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">🧲 หลักการ:</h3>
+                                <p class="text-cyan-300 text-sm mb-3">ลวดตัวนำที่เคลื่อนที่ผ่านสนามแม่เหล็ก จะเกิด EMF</p>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runPhysicsExperiment('step1')" class="w-full px-4 py-2 bg-red-500/30 border border-red-400 text-red-300 rounded-lg">ขั้นที่ 1: โค้งแม่เหล็กลวด</button>
+                                <button onclick="runPhysicsExperiment('step2')" class="w-full px-4 py-2 bg-purple-500/30 border border-purple-400 text-purple-300 rounded-lg">ขั้นที่ 2: เคลื่อนแม่เหล็กเข้า-ออก</button>
+                                <button onclick="runPhysicsExperiment('step3')" class="w-full px-4 py-2 bg-pink-500/30 border border-pink-400 text-pink-300 rounded-lg">ขั้นที่ 3: วัดกระแสไฟฟ้า</button>
+                            </div>
+                            <div id="physics-result-1" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ เข็มกัลวาโนมิเตอร์ขยับขึ้น-ลง</p>
+                                <p class="text-green-300">✓ ยิ่งเร็ว EMF ยิ่งมาก</p>
+                                <p class="text-cyan-300 mt-3">💡 EMF = -dΦ/dt (สูตรของแฟรเดย์)</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '🌊',
+                    name: 'การศึกษาคลื่น - คลื่นเชือก',
+                    description: 'สังเกตความยาวคลื่น ความถี่ และความเร็ว',
+                    subject: 'physics',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">🌊 v = λf (ความเร็ว = λ × ความถี่)</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 วัสดุ:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ เชือกยาว 2 เมตร</li>
+                                    <li>✓ เครื่องสั่นสะเทือน</li>
+                                    <li>✓ ไม้บรรทัด</li>
+                                    <li>✓ นาฬิกาจับเวลา</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runPhysicsExperiment2('step1')" class="w-full px-4 py-2 bg-blue-500/30 border border-blue-400 text-blue-300 rounded-lg">ขั้นที่ 1: สั่นเชือก 1 Hz</button>
+                                <button onclick="runPhysicsExperiment2('step2')" class="w-full px-4 py-2 bg-cyan-500/30 border border-cyan-400 text-cyan-300 rounded-lg">ขั้นที่ 2: วัดความยาวคลื่น λ</button>
+                                <button onclick="runPhysicsExperiment2('step3')" class="w-full px-4 py-2 bg-teal-500/30 border border-teal-400 text-teal-300 rounded-lg">ขั้นที่ 3: คำนวณ v</button>
+                            </div>
+                            <div id="physics-result-2" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ λ = 40 cm = 0.4 m</p>
+                                <p class="text-green-300">✓ f = 1 Hz</p>
+                                <p class="text-green-300">✓ v = 0.4 × 1 = 0.4 m/s</p>
+                                <p class="text-cyan-300 mt-3">💡 เพิ่มความถี่ → คลื่นเหนียวขึ้น</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '⚖️',
+                    name: 'ศูนย์ถ่วง (Center of Gravity)',
+                    description: 'หาจุดสมดุลของวัตถุ',
+                    subject: 'physics',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">⚖️ หาศูนย์ถ่วง</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 วัสดุ:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ กระดาษหรือไม้บาง</li>
+                                    <li>✓ ไม้ไต่ถม</li>
+                                    <li>✓ ปากกา</li>
+                                    <li>✓ ตัวชั่งน้ำหนัก</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runPhysicsExperiment3('step1')" class="w-full px-4 py-2 bg-green-500/30 border border-green-400 text-green-300 rounded-lg">ขั้นที่ 1: วาดรูป</button>
+                                <button onclick="runPhysicsExperiment3('step2')" class="w-full px-4 py-2 bg-lime-500/30 border border-lime-400 text-lime-300 rounded-lg">ขั้นที่ 2: ค้นหาจุดสมดุล</button>
+                                <button onclick="runPhysicsExperiment3('step3')" class="w-full px-4 py-2 bg-emerald-500/30 border border-emerald-400 text-emerald-300 rounded-lg">ขั้นที่ 3: ทำสมดุล</button>
+                            </div>
+                            <div id="physics-result-3" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ วัตถุสมดุลที่จุดศูนย์ถ่วง</p>
+                                <p class="text-green-300">✓ ผ่านจุดสนับสนุน (ไม้เล่ม)</p>
+                                <p class="text-cyan-300 mt-3">💡 ศูนย์ถ่วง = จุดรวมน้ำหนักทั้งหมด</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '🧬',
+                    name: 'การสังเกตเซลล์และนิวเคลียส',
+                    description: 'ศึกษาโครงสร้างเซลล์ด้วยกล้องจุลทรรศน์',
+                    subject: 'biology',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">🔬 เซลล์พืช vs เซลล์สัตว์</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">🧅 วัสดุ:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ หนังกระเบือกหอม</li>
+                                    <li>✓ จอแก้วนมถมสีม่วง</li>
+                                    <li>✓ กล้องจุลทรรศน์</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runBiologyExperiment('step1')" class="w-full px-4 py-2 bg-green-500/30 border border-green-400 text-green-300 rounded-lg">ขั้นที่ 1: เตรียมสไลด์</button>
+                                <button onclick="runBiologyExperiment('step2')" class="w-full px-4 py-2 bg-emerald-500/30 border border-emerald-400 text-emerald-300 rounded-lg">ขั้นที่ 2: ย้อมสีเซลล์</button>
+                                <button onclick="runBiologyExperiment('step3')" class="w-full px-4 py-2 bg-teal-500/30 border border-teal-400 text-teal-300 rounded-lg">ขั้นที่ 3: สังเกตภายใต้กล้อง</button>
+                            </div>
+                            <div id="biology-result-1" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ เห็นนิวเคลียสสีม่วงชัดเจน</p>
+                                <p class="text-green-300">✓ เซลล์พืชมีผนังเซลล์สี่เหลี่ยม</p>
+                                <p class="text-cyan-300 mt-3">💡 ซิโตพลาซึ่มเป็นน้ำวุ้น ประกอบไปด้วยน้ำและโปรตีน</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '🎨',
+                    name: 'การแยกสี (Chromatography)',
+                    description: 'สังเกตสีของใบไม้ด้วยวิธีแยกสี',
+                    subject: 'biology',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">🎨 การแยกสีของเม็ดสี</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 วัสดุ:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ ใบไม้สีเขียว</li>
+                                    <li>✓ กระดาษกรอง</li>
+                                    <li>✓ น้ำ</li>
+                                    <li>✓ แก้วบีกเกอร์</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runBiologyExperiment2('step1')" class="w-full px-4 py-2 bg-green-500/30 border border-green-400 text-green-300 rounded-lg">ขั้นที่ 1: สกัดเมล็ดสี</button>
+                                <button onclick="runBiologyExperiment2('step2')" class="w-full px-4 py-2 bg-yellow-500/30 border border-yellow-400 text-yellow-300 rounded-lg">ขั้นที่ 2: แยกสี</button>
+                                <button onclick="runBiologyExperiment2('step3')" class="w-full px-4 py-2 bg-orange-500/30 border border-orange-400 text-orange-300 rounded-lg">ขั้นที่ 3: สังเกตผลลัพธ์</button>
+                            </div>
+                            <div id="biology-result-2" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ แยกออกเป็น 4 สี: ฟ้า, เหลือง, เขียว, ส้ม</p>
+                                <p class="text-green-300">✓ ใบเขียวมี Chlorophyll หลายชนิด</p>
+                                <p class="text-cyan-300 mt-3">💡 เมล็ดสีทำการสังเคราะห์แสง</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '🦠',
+                    name: 'ศึกษาโครโมโซม (Mitosis)',
+                    description: 'สังเกตการแบ่งตัวของเซลล์',
+                    subject: 'biology',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">🔄 การแบ่งตัวของเซลล์</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 วัสดุ:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ หัวหอม</li>
+                                    <li>✓ น้ำ HCl เจือจาง</li>
+                                    <li>✓ สารย้อมสี</li>
+                                    <li>✓ กล้องจุลทรรศน์</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runBiologyExperiment3('step1')" class="w-full px-4 py-2 bg-purple-500/30 border border-purple-400 text-purple-300 rounded-lg">ขั้นที่ 1: เตรียมสไลด์</button>
+                                <button onclick="runBiologyExperiment3('step2')" class="w-full px-4 py-2 bg-violet-500/30 border border-violet-400 text-violet-300 rounded-lg">ขั้นที่ 2: ย้อมสีโครโมโซม</button>
+                                <button onclick="runBiologyExperiment3('step3')" class="w-full px-4 py-2 bg-indigo-500/30 border border-indigo-400 text-indigo-300 rounded-lg">ขั้นที่ 3: สังเกต Mitosis</button>
+                            </div>
+                            <div id="biology-result-3" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ เห็นโครโมโซมสีม่วง</p>
+                                <p class="text-green-300">✓ เห็นขั้นตอนการแบ่งตัว</p>
+                                <p class="text-cyan-300 mt-3">💡 Mitosis = การแบ่งตัวของเซลล์มารดา</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '📈',
+                    name: 'การศึกษากราฟและความชัน',
+                    description: 'เข้าใจฟังก์ชันและอนุพันธ์',
+                    subject: 'math',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">📉 f(x) = x² + 2x</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📐 การวิเคราะห์:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ f\'(x) = 2x + 2</li>
+                                    <li>✓ หาจุดที่ f\'(x) = 0</li>
+                                    <li>✓ บ่งบอกจุดต่ำสุด</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runMathExperiment('step1')" class="w-full px-4 py-2 bg-orange-500/30 border border-orange-400 text-orange-300 rounded-lg">ขั้นที่ 1: คำนวณ f\'(x)</button>
+                                <button onclick="runMathExperiment('step2')" class="w-full px-4 py-2 bg-yellow-500/30 border border-yellow-400 text-yellow-300 rounded-lg">ขั้นที่ 2: หาจุดวิกฤตที่ x = -1</button>
+                                <button onclick="runMathExperiment('step3')" class="w-full px-4 py-2 bg-lime-500/30 border border-lime-400 text-lime-300 rounded-lg">ขั้นที่ 3: ตรวจสอบอนุพันธ์อันดับ 2</button>
+                            </div>
+                            <div id="math-result-1" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ f\'\'(x) = 2 > 0 เป็นจุดต่ำสุด</p>
+                                <p class="text-green-300">✓ จุดต่ำสุดที่ (-1, -1)</p>
+                                <p class="text-cyan-300 mt-3">💡 อนุพันธ์แสดงอัตราการเปลี่ยนแปลง</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '🔢',
+                    name: 'ลำดับและอนุกรม (Sequences & Series)',
+                    description: 'เข้าใจลำดับเลขคณิตและเรขาคณิต',
+                    subject: 'math',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">📊 ลำดับเลขคณิต: 2, 5, 8, 11, ...</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 สูตร:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ aₙ = a₁ + (n-1)d</li>
+                                    <li>✓ d = ผลต่างร่วม</li>
+                                    <li>✓ Sₙ = n/2 × (a₁ + aₙ)</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runMathExperiment2('step1')" class="w-full px-4 py-2 bg-blue-500/30 border border-blue-400 text-blue-300 rounded-lg">ขั้นที่ 1: หา d = 3</button>
+                                <button onclick="runMathExperiment2('step2')" class="w-full px-4 py-2 bg-indigo-500/30 border border-indigo-400 text-indigo-300 rounded-lg">ขั้นที่ 2: หาพจน์ที่ 10</button>
+                                <button onclick="runMathExperiment2('step3')" class="w-full px-4 py-2 bg-purple-500/30 border border-purple-400 text-purple-300 rounded-lg">ขั้นที่ 3: หาผลรวม 10 พจน์</button>
+                            </div>
+                            <div id="math-result-2" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ a₁₀ = 2 + (10-1)×3 = 29</p>
+                                <p class="text-green-300">✓ S₁₀ = 10/2 × (2 + 29) = 155</p>
+                                <p class="text-cyan-300 mt-3">💡 ลำดับเลขคณิต = เพิ่มลดเท่าๆ กัน</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    emoji: '📐',
+                    name: 'ตรีโกณมิติและวงกลม',
+                    description: 'ศึกษา sin, cos, tan บนวงกลมหน่วย',
+                    subject: 'math',
+                    content: `
+                        <div class="space-y-4">
+                            <div class="text-center">
+                                <p class="text-2xl mb-4">⭕ วงกลมหน่วย (Unit Circle)</p>
+                            </div>
+                            <div class="experiment-container p-4">
+                                <h3 class="text-white font-bold mb-3">📋 ค่าพิเศษ:</h3>
+                                <ul class="text-cyan-300 space-y-1 text-sm">
+                                    <li>✓ sin(π/6) = 1/2, cos(π/6) = √3/2</li>
+                                    <li>✓ sin(π/4) = √2/2, cos(π/4) = √2/2</li>
+                                    <li>✓ sin(π/3) = √3/2, cos(π/3) = 1/2</li>
+                                </ul>
+                            </div>
+                            <div class="space-y-2">
+                                <button onclick="runMathExperiment3('step1')" class="w-full px-4 py-2 bg-red-500/30 border border-red-400 text-red-300 rounded-lg">ขั้นที่ 1: วาดวงกลม θ = 30°</button>
+                                <button onclick="runMathExperiment3('step2')" class="w-full px-4 py-2 bg-pink-500/30 border border-pink-400 text-pink-300 rounded-lg">ขั้นที่ 2: อ่านค่า sin & cos</button>
+                                <button onclick="runMathExperiment3('step3')" class="w-full px-4 py-2 bg-rose-500/30 border border-rose-400 text-rose-300 rounded-lg">ขั้นที่ 3: ตรวจสอบสูตร</button>
+                            </div>
+                            <div id="math-result-3" class="hidden experiment-result">
+                                <p class="text-white font-bold mb-2">📊 ผลการทดลอง:</p>
+                                <p class="text-green-300">✓ sin(π/6) = 0.5 ✓ cos(π/6) = 0.866</p>
+                                <p class="text-green-300">✓ sin²θ + cos²θ = 1</p>
+                                <p class="text-cyan-300 mt-3">💡 มุมทั้งหมดใช้วงกลมหน่วยได้</p>
+                            </div>
+                        </div>
+                    `
+                }
+            ];
+        }
+
+        function runChemistryExperiment2(step) {
+            const result = document.getElementById('chemistry-result-2');
+            if (step === 'step3') {
+                result.classList.remove('hidden');
+                showToast('✓ การทดลองสำเร็จ!', 'success');
+            }
+        }
+
+        function runChemistryExperiment3(step) {
+            const result = document.getElementById('chemistry-result-3');
+            if (step === 'step3') {
+                result.classList.remove('hidden');
+                showToast('✓ การทดลองสำเร็จ!', 'success');
+            }
+        }
+
+        function runPhysicsExperiment2(step) {
+            const result = document.getElementById('physics-result-2');
+            if (step === 'step3') {
+                result.classList.remove('hidden');
+                showToast('✓ การทดลองสำเร็จ!', 'success');
+            }
+        }
+
+        function runPhysicsExperiment3(step) {
+            const result = document.getElementById('physics-result-3');
+            if (step === 'step3') {
+                result.classList.remove('hidden');
+                showToast('✓ การทดลองสำเร็จ!', 'success');
+            }
+        }
+
+        function runBiologyExperiment2(step) {
+            const result = document.getElementById('biology-result-2');
+            if (step === 'step3') {
+                result.classList.remove('hidden');
+                showToast('✓ การทดลองสำเร็จ!', 'success');
+            }
+        }
+
+        function runBiologyExperiment3(step) {
+            const result = document.getElementById('biology-result-3');
+            if (step === 'step3') {
+                result.classList.remove('hidden');
+                showToast('✓ การทดลองสำเร็จ!', 'success');
+            }
+        }
+
+        function runMathExperiment2(step) {
+            const result = document.getElementById('math-result-2');
+            if (step === 'step3') {
+                result.classList.remove('hidden');
+                showToast('✓ การทดลองสำเร็จ!', 'success');
+            }
+        }
+
+        function runMathExperiment3(step) {
+            const result = document.getElementById('math-result-3');
+            if (step === 'step3') {
+                result.classList.remove('hidden');
+                showToast('✓ การทดลองสำเร็จ!', 'success');
+            }
+        }
+        
+        function getExamQuestions(subjectId, difficulty) {
+            const easyQuestions = {
+                chemistry: [
+                    { question: 'H₂O คืออะไร?', options: ['น้ำ', 'แอลกอฮอล์', 'แก๊ส', 'โลหะ'], correctIndex: 0, explanation: 'H₂O = โมเลกุลน้ำ' },
+                    { question: 'สารอะไรเป็นตัวเร่งปฏิกิริยา?', options: ['MnO₂', 'H₂O', 'HCl', 'NaCl'], correctIndex: 0, explanation: 'MnO₂ ใช้เป็นตัวเร่งในการสลาย H₂O₂' },
+                    { question: 'pH = 7 หมายถึง?', options: ['กรด', 'เบส', 'เป็นกลาง', 'ไม่มี'], correctIndex: 2, explanation: 'pH = 7 เป็นกลาง' },
+                    { question: 'ตัวเร่งปฏิกิริยาทำให้อะไร?', options: ['เปลี่ยนทิศปฏิกิริยา', 'เพิ่มความเร็ว', 'สูญเสีย', 'ค่าคงที่'], correctIndex: 1, explanation: 'ตัวเร่งทำให้ปฏิกิริยาเร็วขึ้น' },
+                    { question: 'O₂ คือ?', options: ['ไนโตรเจน', 'ออกซิเจน', 'คาร์บอน', 'ไฮโดรเจน'], correctIndex: 1, explanation: 'O₂ = แก๊สออกซิเจน' },
+                    { question: 'ธาตุ Na คืออะไร?', options: ['เงิน', 'ทองแดง', 'โซเดียม', 'ปรอท'], correctIndex: 2, explanation: 'Na = โซเดียม' },
+                    { question: 'Cl₂ ใช้ทำอะไร?', options: ['อาหาร', 'น้ำยาฟอก', 'เชื้อเพลิง', 'ยา'], correctIndex: 1, explanation: 'Cl₂ = ก๊าซคลอรีน ใช้ฟอกสีและฆ่าเชื้อ' },
+                    { question: 'สมการเคมี: H + O → H₂O ตัวไหนคือตัวประกอบ?', options: ['H₂O', 'H และ O', 'H', 'ไม่มี'], correctIndex: 1, explanation: 'ตัวประกอบ = สารตั้งต้น' },
+                    { question: 'หน่วยโมลมีค่าของอนุภาค?', options: ['6.02 × 10²²', '6.02 × 10²³', '6.02 × 10²⁴', '6.02 × 10²¹'], correctIndex: 1, explanation: '1 โมล = 6.02 × 10²³ อนุภาค (เลขอโวกาโดร)' },
+                    { question: 'CaCO₃ ย่อมาจาก?', options: ['โซเดียมคาร์บอเนต', 'แคลเซียมคาร์บอเนต', 'โปแตสเซียมคาร์บอเนต', 'ไม่มี'], correctIndex: 1, explanation: 'CaCO₃ = แคลเซียมคาร์บอเนต' }
+                ],
+                physics: [
+                    { question: 'แรง F = ma คือ?', options: ['กฎข้อหนึ่ง', 'กฎข้อสอง', 'กฎข้อสาม', 'ไม่มี'], correctIndex: 1, explanation: 'F = ma คือกฎข้อสองของนิวตัน' },
+                    { question: 'ความเร่ง = ?', options: ['ระยะ/เวลา', 'ความเร็ว/เวลา', 'แรง/เวลา', 'พลังงาน'], correctIndex: 1, explanation: 'a = Δv/Δt' },
+                    { question: 'คลื่นแม่เหล็กไฟฟ้า = ?', options: ['EMF', 'MRI', 'EM wave', 'ไม่มี'], correctIndex: 2, explanation: 'คลื่นแม่เหล็กไฟฟ้า = EM wave' },
+                    { question: 'พลังงาน = ?', options: ['mgh', 'mv', 'ma', '½mv²'], correctIndex: 0, explanation: 'พลังงานศักย์ = mgh' },
+                    { question: 'หน่วย SI ของแรง?', options: ['กรัม', 'กิโลกรัม', 'นิวตัน', 'จูล'], correctIndex: 2, explanation: 'หน่วยแรง = นิวตัน (N)' },
+                    { question: 'ความเร็ว = ?', options: ['ระยะ/เวลา', 'เวลา/ระยะ', 'แรง/มวล', 'พลังงาน'], correctIndex: 0, explanation: 'v = s/t' },
+                    { question: 'หน่วย SI ของอุณหภูมิ?', options: ['เซลเซียส', 'ฟาเรนไฮต์', 'เคลวิน', 'แรงคินไคน์'], correctIndex: 2, explanation: 'หน่วยอุณหภูมิ SI = เคลวิน (K)' },
+                    { question: 'กฎข้อสามของนิวตัน?', options: ['F=ma', 'v=s/t', 'แรงกิริยา = แรงปฏิกิริยา', 'P=ρgh'], correctIndex: 2, explanation: 'กฎข้อสาม = แรงกิริยา = แรงปฏิกิริยา' },
+                    { question: 'แสง เป็น?', options: ['คลื่นเสียง', 'คลื่นแม่เหล็กไฟฟ้า', 'แรง', 'สสาร'], correctIndex: 1, explanation: 'แสง = คลื่นแม่เหล็กไฟฟ้า' },
+                    { question: 'ความถี่ 50 Hz คาบ = ?', options: ['0.02s', '0.05s', '0.1s', '0.2s'], correctIndex: 0, explanation: 'T = 1/f = 1/50 = 0.02s' }
+                ],
+                biology: [
+                    { question: 'เซลล์คืออะไร?', options: ['อนุภาค', 'หน่วยที่เล็กที่สุด', 'องค์กร', 'ไม่มี'], correctIndex: 1, explanation: 'เซลล์ = หน่วยพื้นฐานของสิ่งมีชีวิต' },
+                    { question: 'นิวเคลียสทำหน้าที่?', options: ['ย่อยอาหาร', 'เก็บ DNA', 'สร้างพลังงาน', 'ไม่มี'], correctIndex: 1, explanation: 'นิวเคลียส = จัดเก็บ DNA' },
+                    { question: 'ไมโตคอนเดรีย = ?', options: ['หัวใจของเซลล์', 'โรงไฟฟ้า', 'ตัวเรียนรู้', 'ไม่มี'], correctIndex: 1, explanation: 'ไมโตคอนเดรีย = "โรงไฟฟ้า" ผลิต ATP' },
+                    { question: 'DNA ย่อมาจาก?', options: ['โปรตีน', 'ไขมัน', 'กรดนิวคลีอิก', 'ไม่มี'], correctIndex: 2, explanation: 'DNA = Deoxyribonucleic Acid' },
+                    { question: 'โคโรโมโซมทำหน้าที่?', options: ['ย่อยอาหาร', 'บรรทุก DNA', 'สร้างไฟ', 'ไม่มี'], correctIndex: 1, explanation: 'โคโรโมโซม = โครงสร้างบรรทุก DNA' },
+                    { question: 'ฟีโนไทป์ = ?', options: ['ลักษณะที่ปรากฏ', 'ลักษณะพันธุ์', 'สี', 'ขนาด'], correctIndex: 0, explanation: 'ฟีโนไทป์ = trait ที่เห็นได้' },
+                    { question: 'โลริเพลส ทำหน้าที่?', options: ['ยืดหยุ่น', 'เก็บ', 'แยกของเสีย', 'ไม่มี'], correctIndex: 2, explanation: 'โลริเพลส = ถุงเก็บของเสีย' },
+                    { question: 'คลอโรพลาสต์มีใน?', options: ['สัตว์', 'พืช', 'แบคทีเรีย', 'ทั้งหมด'], correctIndex: 1, explanation: 'คลอโรพลาสต์ = ใน เซลล์พืช ทำสังเคราะห์แสง' },
+                    { question: 'โปรตีน ประกอบด้วย?', options: ['คาร์โบไฮเดรต', 'กรด อะมิโน', 'ไขมัน', 'นิวคลีโอไทด์'], correctIndex: 1, explanation: 'โปรตีน = ลำดับ กรดอะมิโน' },
+                    { question: 'ไมโอซิส 2n=46 → n=?', options: ['23', '46', '92', 'ไม่มี'], correctIndex: 0, explanation: '46/2 = 23' }
+                ],
+                math: [
+                    { question: '2 + 2 = ?', options: ['3', '4', '5', '6'], correctIndex: 1, explanation: '2 + 2 = 4' },
+                    { question: 'x + 5 = 10 | x = ?', options: ['3', '4', '5', '6'], correctIndex: 2, explanation: 'x = 10 - 5 = 5' },
+                    { question: '½ × 4 = ?', options: ['1', '2', '3', '4'], correctIndex: 1, explanation: '½ × 4 = 2' },
+                    { question: 'พื้นที่วงกลม = ?', options: ['πr', '2πr', 'πr²', '2πr²'], correctIndex: 2, explanation: 'A = πr²' },
+                    { question: 'sin²x + cos²x = ?', options: ['0', '½', '1', '2'], correctIndex: 2, explanation: 'sin²x + cos²x = 1' },
+                    { question: '3x = 12 | x = ?', options: ['2', '3', '4', '5'], correctIndex: 2, explanation: 'x = 12/3 = 4' },
+                    { question: 'เส้นรอบวงกลม = ?', options: ['πr', '2πr', 'πr²', 'πd'], correctIndex: 1, explanation: 'เส้นรอบวง = 2πr หรือ πd' },
+                    { question: '5² = ?', options: ['10', '25', '15', '20'], correctIndex: 1, explanation: '5² = 5 × 5 = 25' },
+                    { question: 'ลูกบาศก์มีกี่มุม?', options: ['6 มุม', '8 มุม', '12 มุม', '10 มุม'], correctIndex: 1, explanation: 'ลูกบาศก์มี 8 มุมและ 12 ขอบ' },
+                    { question: 'ถ้า 10% ของ 100 = ?', options: ['5', '10', '50', '100'], correctIndex: 1, explanation: '10% × 100 = 10' }
+                ]
+            };
+
+            const mediumQuestions = {
+                chemistry: [
+                    { question: 'จาก 3 โมลของ H₂SO₄ เข้มข้น ได้ H₂ กี่โมล?', options: ['1.5', '2.25', '3.0', '4.5'], correctIndex: 1, explanation: '2Al + 3H₂SO₄ → 3H₂' },
+                    { question: 'ความเป็นกรด-เบส pH<7 คือ?', options: ['เบส', 'กรด', 'เป็นกลาง', 'ไม่มี'], correctIndex: 1, explanation: 'pH < 7 = กรด' },
+                    { question: 'การเผาไหม้สมบูรณ์ = ?', options: ['CO+H₂O', 'CO₂+H₂O', 'C+H₂', 'ไม่มี'], correctIndex: 1, explanation: 'เผาสมบูรณ์ได้ CO₂ + H₂O' },
+                    { question: 'เลขออกซิเดชั่น C ใน CO₂?', options: ['+2', '+4', '+6', '+8'], correctIndex: 1, explanation: 'C ใน CO₂ มี oxidation state = +4' },
+                    { question: 'สารประกอบไอออนิก = ?', options: ['C-C', 'C-H', 'Na-Cl', 'O=C'], correctIndex: 2, explanation: 'Na-Cl = สารประกอบไอออนิก' },
+                    { question: 'น้ำหนักอะตอมของ C?', options: ['12', '6', '14', '16'], correctIndex: 0, explanation: 'น้ำหนักอะตอมของ C ≈ 12' },
+                    { question: 'SO₄²⁻ คือ?', options: ['ซัลเฟต', 'ซัลไฟต์', 'ไนเตรต', 'คาร์บอเนต'], correctIndex: 0, explanation: 'SO₄²⁻ = ไอออนซัลเฟต' },
+                    { question: 'HNO₃ คืออะไร?', options: ['กรดไฮโดรคลอริก', 'กรดไนตริก', 'กรดซัลฟิวริก', 'กรดอะซิติก'], correctIndex: 1, explanation: 'HNO₃ = กรดไนตริก' },
+                    { question: 'ธาตุ Cl มีเลขอะตอม?', options: ['15', '16', '17', '18'], correctIndex: 2, explanation: 'Cl มีเลขอะตอม = 17' },
+                    { question: 'สมการเคมี Mg + O₂ → ?', options: ['MgO', 'MgO₂', 'Mg₂O', 'Mg₃O₂'], correctIndex: 0, explanation: '2Mg + O₂ → 2MgO' }
+                ],
+                physics: [
+                    { question: 'ลวดทองแดงยาว 1m พื้นที่ 1mm² ความต้านทาน?', options: ['0.017', '0.17', '17', '170'], correctIndex: 1, explanation: 'R = ρL/A' },
+                    { question: 'วัตถุมวล 2kg ความเร่ง 3m/s² แรง = ?', options: ['6N', '2N', '3N', '10N'], correctIndex: 0, explanation: 'F = ma = 2×3 = 6N' },
+                    { question: 'หลอดไฟ 100W ใช้ 1 ชั่วโมง พลังงาน = ?', options: ['0.1 kWh', '0.01 kWh', '100 kWh', '1 kWh'], correctIndex: 0, explanation: 'E = Pt = 100W × 1h = 0.1 kWh' },
+                    { question: 'สปริง k=200N/m เก็บพลังงาน 100J ยืด?', options: ['0.5m', '1m', '1.41m', '2m'], correctIndex: 2, explanation: 'x² = 2E/k = 2' },
+                    { question: 'ความถี่ 50 Hz คาบ = ?', options: ['0.02s', '0.05s', '0.1s', '0.2s'], correctIndex: 0, explanation: 'T = 1/f = 1/50 = 0.02s' },
+                    { question: 'ความดัน P = ?', options: ['F/A', 'F×A', 'A/F', 'F-A'], correctIndex: 0, explanation: 'P = F/A' },
+                    { question: 'สำเร็จโดยแรง 50N ระยะ 2m งาน = ?', options: ['25J', '50J', '100J', '200J'], correctIndex: 2, explanation: 'W = F×s = 50×2 = 100J' },
+                    { question: 'ความเร็ว 10m/s จุดหยุด 20s เร่ง?', options: ['0.5m/s²', '1m/s²', '2m/s²', '5m/s²'], correctIndex: 0, explanation: 'a = Δv/t = 10/20 = 0.5m/s²' },
+                    { question: 'ศูนย์กลางประจุตรงข้าม ระยะ 0.1m แรง?', options: ['F=kq₁q₂/r²', 'F=q/r', 'F=kq/r', 'F=k/r²'], correctIndex: 0, explanation: 'กฎคูลอมบ์: F = kq₁q₂/r²' },
+                    { question: 'แสง ความเร็ว = ?', options: ['3×10⁸ m/s', '3×10⁶ m/s', '3×10¹⁰ m/s', '3×10⁴ m/s'], correctIndex: 0, explanation: 'c = 3×10⁸ m/s' }
+                ],
+                biology: [
+                    { question: 'Light reaction ผลิต?', options: ['ATP+NADPH', 'Glucose', 'CO₂', 'Lactate'], correctIndex: 0, explanation: 'Light reaction ผลิต ATP และ NADPH' },
+                    { question: 'AaBb × AaBb จีโนไทป์?', options: ['4', '6', '9', '16'], correctIndex: 2, explanation: '3×3 = 9' },
+                    { question: 'ไมโอซิส 2n=46 → n=?', options: ['23', '46', '92', 'ไม่มี'], correctIndex: 0, explanation: '46/2 = 23' },
+                    { question: 'DNA อักษรย่อ = ?', options: ['RNA', 'Deoxyribonucleic acid', 'Protein', 'ไม่มี'], correctIndex: 1, explanation: 'DNA = Deoxyribonucleic Acid' },
+                    { question: 'ฟีโนไทป์ = ?', options: ['ลักษณะที่ปรากฏ', 'ลักษณะพันธุ์', 'สี', 'ขนาด'], correctIndex: 0, explanation: 'ฟีโนไทป์ = trait ที่เห็นได้' },
+                    { question: 'เมนเดล ศึกษา?', options: ['แมลง', 'ถั่ว', 'วัว', 'หมู่'], correctIndex: 1, explanation: 'เมนเดล ทำการทดลองกับต้นถั่ว' },
+                    { question: 'ดีเอ็นเอ ประกอบด้วย?', options: ['ไขมัน', 'คาร์โบไฮเดรต', 'นิวคลีโอไทด์', 'โปรตีน'], correctIndex: 2, explanation: 'DNA ประกอบด้วย นิวคลีโอไทด์' },
+                    { question: 'ลิ่มเซลล์คือ?', options: ['โปรตีน', 'ไขมัน', 'เส้นตัดแบ่งเซลล์', 'ไม่มี'], correctIndex: 2, explanation: 'ลิ่มเซลล์ = spindle fiber แบ่งเซลล์' },
+                    { question: 'ปฏิกิริยาแสงเกิด?', options: ['ไมโตคอนเดรีย', 'คลอโรพลาสต์', 'ไรโบโซม', 'นิวเคลียส'], correctIndex: 1, explanation: 'ปฏิกิริยาแสงเกิดใน คลอโรพลาสต์' },
+                    { question: 'ยีน aa เป็น?', options: ['โดมิแนนต์', 'รีเซสซีฟ', 'เฮเทโรไซกัส', 'ไม่มี'], correctIndex: 1, explanation: 'aa = ยีนรีเซสซีฟ' }
+                ],
+                math: [
+                    { question: 'f(x)=x²+3x-4 จง f\'(x)?', options: ['2x+3', '2x-4', 'x+3', '2x²'], correctIndex: 0, explanation: 'f\'(x) = 2x + 3' },
+                    { question: 'log₂(x)+log₂(4)=5 x=?', options: ['8', '16', '32', '64'], correctIndex: 0, explanation: 'log₂(4x)=5 → x=8' },
+                    { question: 'x²+y²=25 ตั้งฉากที่(3,4)?', options: ['3x+4y=25', '4x-3y=0', '3x-4y=-7', '4x+3y=25'], correctIndex: 0, explanation: 'slope ตั้งฉาก = -3/4' },
+                    { question: 'lim(x→2)(x²-4)/(x-2)=?', options: ['0', '2', '4', '∞'], correctIndex: 2, explanation: '= (x+2) = 4' },
+                    { question: '|2x-5|=3 แก้?', options: ['x=1 หรือ x=4', 'x=2', 'x=5', 'ไม่มี'], correctIndex: 0, explanation: 'x=1 หรือ x=4' },
+                    { question: 'e^(ln x) = ?', options: ['0', 'x', '1', 'e'], correctIndex: 1, explanation: 'e^(ln x) = x' },
+                    { question: '∑(i=1 to n) i = ?', options: ['n', 'n²', 'n(n+1)/2', 'n²/2'], correctIndex: 2, explanation: '∑i = 1+2+...+n = n(n+1)/2' },
+                    { question: 'cos(π) = ?', options: ['-1', '0', '1', 'undefined'], correctIndex: 0, explanation: 'cos(π) = -1' },
+                    { question: 'ถ้า tan(θ) = 1, θ = ?', options: ['0', 'π/4', 'π/2', 'π'], correctIndex: 1, explanation: 'tan(π/4) = 1' },
+                    { question: 'จำนวนจริงทุก x: |x| ≥ ?', options: ['1', 'x', '0', '-x'], correctIndex: 2, explanation: '|x| ≥ 0' }
+                ]
+            };
+
+            const hardQuestions = {
+                chemistry: [
+                    { question: 'สดุล Kp ของ 2NO₂ ⇌ N₂O₄ คืออะไร?', options: ['P(NO₂)²/P(N₂O₄)', 'P(N₂O₄)/P(NO₂)²', 'P(NO₂)/P(N₂O₄)', 'P(NO₂)²×P(N₂O₄)'], correctIndex: 1, explanation: 'Kp = P(N₂O₄)/P(NO₂)²' },
+                    { question: 'เอนทัลปีเสริม (ΔH°) ของปฏิกิริยาคืออะไร?', options: ['ΣΔH°f(ผลิตภัณฑ์)', 'ΣΔH°f(ผลิตภัณฑ์)-ΣΔH°f(สารตั้งต้น)', 'ΣΔH°f(สารตั้งต้น)', 'ΣΔH°f(สารตั้งต้น)-ΣΔH°f(ผลิตภัณฑ์)'], correctIndex: 1, explanation: 'ΔH = ΣΔH°f(products) - ΣΔH°f(reactants)' },
+                    { question: 'วิธี VSEPR ใช้เพื่อทำนาย?', options: ['พันธุ์พอพันธุ์', 'โครงสร้างเชิงสภาพ', 'สถานะฟิสิกส์', 'ไม่มี'], correctIndex: 1, explanation: 'VSEPR = ทำนายรูปร่างโมเลกุล' },
+                    { question: 'เทอร์โมไดนามิกส์กฎข้อที่สอง = ?', options: ['ΔS_univ ≥ 0', 'ΔH = 0', 'ΔG = 0', 'ΔU = Q + W'], correctIndex: 0, explanation: '2nd law: ΔS_universe ≥ 0' },
+                    { question: 'สมการ Nernst ใช้?', options: ['วาล์ต', 'กรด-เบส', 'เหล้าไม่', 'กิจกรรม'], correctIndex: 0, explanation: 'Nernst ใช้คำนวณศักย์ไฟฟ้า' },
+                    { question: 'อิเล็กโตรเนกาติวิตี้สูงสุด?', options: ['O', 'F', 'Cl', 'N'], correctIndex: 1, explanation: 'F มี อิเล็กโตรเนกาติวิตี้สูงสุด' },
+                    { question: 'Orbital p มี lobe?', options: ['1', '2', '3', '4'], correctIndex: 2, explanation: 'Orbital p มี 3 lobe' },
+                    { question: 'Acid dissociation constant Ka = ?', options: ['[H⁺][A⁻]/[HA]', '[HA]/[H⁺][A⁻]', '[H⁺]²/[A⁻]', '[HA]²/[H⁺]'], correctIndex: 0, explanation: 'Ka = [H⁺][A⁻]/[HA]' },
+                    { question: 'Bufferประกอบด้วย?', options: ['กรด กลาง', 'เบส กลาง', 'กรดอ่อน + เกลือ', 'เบส + เกลือ'], correctIndex: 2, explanation: 'Buffer = กรดอ่อน + เกลือของมัน' },
+                    { question: 'Redox reaction Ag⁺ + e⁻ → Ag E° = ?', options: ['-0.34', '+0.34', '+0.80', '-0.80'], correctIndex: 2, explanation: 'Ag⁺/Ag E° = +0.80V' }
+                ],
+                physics: [
+                    { question: 'สมการ Schrödinger ใช้ปฎิเสธ?', options: ['อนุภาคจุลภาค', 'คลื่นแสง', 'อนุพันธ์', 'ไม่มี'], correctIndex: 0, explanation: 'Schrödinger ใช้ได้สำหรับอนุภาคจุลภาค' },
+                    { question: 'Lagrangian L = T - V คือ?', options: ['พลังงาน', 'การกระทำ', 'ฟังก์ชัน', 'ไม่มี'], correctIndex: 1, explanation: 'L = T - V ใช้สำหรับ Lagrangian mechanics' },
+                    { question: 'Tensor ความเค้นใช้เมื่อไร?', options: ['คลื่น', 'ความยืด', 'แรง', 'พลังงาน'], correctIndex: 2, explanation: 'Stress tensor ใช้ในกลศาสตร์ของแข็ง' },
+                    { question: 'สนาม Electromagnetic = ?', options: ['E × B', 'E + B', 'E/B', 'E·B'], correctIndex: 0, explanation: 'Poynting vector = E × B / μ₀' },
+                    { question: 'สมการ Maxwell จำนวน?', options: ['2', '3', '4', '5'], correctIndex: 2, explanation: 'Maxwell มี 4 สมการ' },
+                    { question: 'Quantum entanglement = ?', options: ['ไม่มี', 'สถานะลี้ลับ', 'ความเชื่อมโยง', 'การวิวัฒนา'], correctIndex: 2, explanation: 'Entanglement = สถานะควอนตัมเชื่อมโยง' },
+                    { question: 'Planck\'s constant h = ?', options: ['6.626×10⁻³⁴ Js', '6.626×10⁻²⁷ Js', '6.626×10⁻³¹ Js', '6.626×10⁻²⁸ Js'], correctIndex: 0, explanation: 'h = 6.626×10⁻³⁴ Js' },
+                    { question: 'Photoelectric effect photon = ?', options: ['E = hν', 'E = hf', 'E = λ/ν', 'E = νλ'], correctIndex: 0, explanation: 'E = hν = hf' },
+                    { question: 'อุณหภูมิ Kelvin ฟิวชั่น = ?', options: ['273.15K', '373.15K', '0K', '1000K'], correctIndex: 1, explanation: 'น้ำเดือด = 373.15K' },
+                    { question: 'Black body radiation λ = ?', options: ['λmax = hc/bT', 'λmax = b/T', 'λmax = bT', 'λmax = hT/c'], correctIndex: 1, explanation: 'Wien\'s law: λmax = b/T' }
+                ],
+                biology: [
+                    { question: 'CRISPR-Cas9 ทำได้อะไร?', options: ['ตัดเพียง DNA', 'แปลง RNA', 'ทำให้กลายพันธุ์', 'ตัด DNA เฉพาะเจาะจง'], correctIndex: 3, explanation: 'CRISPR-Cas9 ตัด DNA เฉพาะเจาะจง' },
+                    { question: 'mRNA codon ตรงกับ?', options: ['RNA tRNA', 'โปรตีน', 'DNA', 'ไม่มี'], correctIndex: 0, explanation: 'mRNA codon ตรงกับ tRNA anticodon' },
+                    { question: 'Translation แปลเป็น?', options: ['transcription', 'translation', 'replication', 'duplication'], correctIndex: 1, explanation: 'Translation แปล mRNA → Protein' },
+                    { question: 'Epigenetic ปรับ?', options: ['DNA', 'Histone', 'โปรตีน', 'ไม่มี'], correctIndex: 1, explanation: 'Epigenetic = การปรับ DNA/Histone แบบไม่เปลี่ยนลำดับ' },
+                    { question: 'Polymerase chain reaction = ?', options: ['RNA copying', 'DNA copying', 'Protein synthesis', 'Gene expression'], correctIndex: 1, explanation: 'PCR = เพิ่มจำนวน DNA' },
+                    { question: 'ทรอปิซม = ?', options: ['ปฏิกิริยา', 'แสงลอง', 'ความเป็นส่วนตัว', 'ไม่มี'], correctIndex: 1, explanation: 'ทรอปิซม = การเจริญโตตามแสงหรือแรง' },
+                    { question: 'Photosynthesis แก้ CO₂ + H₂O → ?', options: ['C₆H₁₂O₆ + O₂', 'CH₄ + O₂', 'CH₂O + O₂', 'CO + H₂'], correctIndex: 0, explanation: '6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂' },
+                    { question: 'Chromosomal abnormality trisomy 21?', options: ['โมโนโซมี', 'ทรี โซมี', 'พอลี โซมี', 'ไม่มี'], correctIndex: 1, explanation: 'Trisomy 21 = Down syndrome' },
+                    { question: 'DNA replication ครึ่ง = ?', options: ['Conservative', 'Semi-conservative', 'Dispersive', 'Non-conservative'], correctIndex: 1, explanation: 'DNA replication Semi-conservative' },
+                    { question: 'Codon จำนวน?', options: ['32', '48', '64', '80'], correctIndex: 2, explanation: '64 codon = 4³' }
+                ],
+                math: [
+                    { question: '∫e^x sin(x) dx = ?', options: ['(e^x/2)(sin x - cos x)', '(e^x/2)(sin x + cos x)', '(e^x)(sin x - cos x)', 'e^x cos x'], correctIndex: 0, explanation: 'ใช้ integration by parts' },
+                    { question: 'Laplace transform ของ sin(ωt)?', options: ['ω/(s²+ω²)', 's/(s²+ω²)', '1/s', '1/s²'], correctIndex: 0, explanation: 'L{sin(ωt)} = ω/(s²+ω²)' },
+                    { question: 'Eigenvalue ของ matrix [[2,1],[1,2]]?', options: ['1 และ 3', '1 และ 2', '2 และ 3', '0 และ 4'], correctIndex: 0, explanation: 'λ = 1, 3' },
+                    { question: 'Fourier series ใช้สำหรับ?', options: ['ฟังก์ชันเชิงเส้น', 'ฟังก์ชันคาบ', 'ฟังก์ชันกำลัง', 'ไม่มี'], correctIndex: 1, explanation: 'Fourier series แยกฟังก์ชันคาบ' },
+                    { question: 'Partial differential equation (PDE)?', options: ['1 ตัวแปร', 'หลายตัวแปร', 'ไม่มี', 'ทั้งสองข้อ'], correctIndex: 1, explanation: 'PDE มีหลายตัวแปรอิสระ' },
+                    { question: 'Taylor series e^x = ?', options: ['∑xⁿ/n!', '∑(-1)ⁿxⁿ/n!', '∑xⁿ/2ⁿ', '∑xⁿ/n'], correctIndex: 0, explanation: 'e^x = ∑(xⁿ/n!) n=0 to ∞' },
+                    { question: 'Green\'s theorem = ?', options: ['∮F·dr = ∬∇×F', '∮F·dr = ∫∇F', '∫∫∇·F = ∮F·dr', 'ไม่มี'], correctIndex: 2, explanation: 'Green: ∫∫∇·F dA = ∮F·dr' },
+                    { question: 'Residue theorem ใช้?', options: ['อนุพันธ์', 'ปริพันธ์', 'อนุกรม', 'ไม่มี'], correctIndex: 1, explanation: 'Residue ใช้คำนวณปริพันธ์' },
+                    { question: 'Hessian matrix = ?', options: ['อนุพันธ์ลำดับ 1', 'อนุพันธ์ลำดับ 2', 'เมทริกซ์สมมาตร', 'ทั้งสองข้อ'], correctIndex: 3, explanation: 'Hessian = เมทริกซ์อนุพันธ์ย่อยลำดับ 2' },
+                    { question: 'Stokes theorem = ?', options: ['∮F·dr = ∫∫∇×F·dS', '∫∫∇·F = ∮F·dr', 'ทั้งสองข้อ', 'ไม่มี'], correctIndex: 0, explanation: 'Stokes: ∮F·dr = ∫∫(∇×F)·dS' }
+                ]
+            };
+
+            if (difficulty === 'easy') {
+                return easyQuestions[subjectId] || [];
+            } else if (difficulty === 'hard') {
+                return hardQuestions[subjectId] || [];
+            } else {
+                return mediumQuestions[subjectId] || [];
+            }
+        }
+        
+        initializeApp();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cfa86b116b97328',t:'MTc3MTM4NjI2OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
